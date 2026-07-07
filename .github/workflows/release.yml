@@ -1,0 +1,81 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: composer:v2
+
+      - name: Install Composer dependencies (production)
+        run: composer install --prefer-dist --no-dev --optimize-autoloader
+
+      - name: Get plugin version from tag
+        id: version
+        run: echo "version=${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
+
+      - name: Create distribution package
+        run: |
+          mkdir -p dist/safeupdate
+
+          # Copy plugin files (exclude dev files and source-only directories).
+          rsync -av \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='tests' \
+            --exclude='vendor/bin' \
+            --exclude='composer.json' \
+            --exclude='composer.lock' \
+            --exclude='phpstan.neon' \
+            --exclude='phpcs.xml' \
+            --exclude='phpunit.xml' \
+            --exclude='.editorconfig' \
+            --exclude='*.md' \
+            --exclude='SECURITY.md' \
+            . dist/safeupdate/
+
+          # Create ZIP archive.
+          cd dist
+          zip -r safeupdate-${{ steps.version.outputs.version }}.zip safeupdate/
+          echo "Archive created: safeupdate-${{ steps.version.outputs.version }}.zip"
+
+      - name: Generate release notes
+        id: release-notes
+        run: |
+          cat << 'EOF' > release-notes.md
+          ## SafeUpdate AI v${{ steps.version.outputs.version }}
+
+          ### Installation
+          1. Download `safeupdate-${{ steps.version.outputs.version }}.zip`
+          2. In WordPress admin: Plugins → Add New → Upload Plugin
+          3. Activate and navigate to **SafeUpdate AI** in the admin sidebar
+
+          ### Requirements
+          - WordPress 6.0+
+          - PHP 8.0+
+          - MySQL 5.7+ / MariaDB 10.3+
+          EOF
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: release-notes.md
+          files: dist/safeupdate-${{ steps.version.outputs.version }}.zip
+          draft: false
+          prerelease: ${{ contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') || contains(github.ref_name, 'alpha') }}

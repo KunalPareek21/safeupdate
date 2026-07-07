@@ -1,0 +1,16 @@
+parameters:
+    level: 6
+    paths:
+        - src
+        - tests
+    bootstrapFiles:
+        - vendor/php-stubs/wordpress-stubs/wordpress-stubs.php
+    scanFiles:
+        - vendor/szepeviktor/phpstan-wordpress/helper/registerCustomFunctions.php
+    excludePaths:
+        - vendor
+    phpVersion: 80000
+    checkMissingIterableValueType: false
+    checkGenericClassInNonGenericObjectType: false
+    ignoreErrors:
+        - '#Call to function defined\(\) with .+ will always evaluate to true\.#'

@@ -1,0 +1,33 @@
+# Dependencies
+/node_modules/
+/vendor/
+
+# Build output
+/build/
+/coverage/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Test output
+/coverage/
+*.log
+
+# PHP
+composer.phar
+
+# Vite
+*.local
+
+# WordPress
+/wp-config.php
